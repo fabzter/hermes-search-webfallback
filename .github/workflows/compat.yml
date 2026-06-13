@@ -1,0 +1,36 @@
+name: compat
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 1'
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        hermes_ref:
+          - stable
+          - main
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Clone Hermes
+        run: |
+          if [ "${{ matrix.hermes_ref }}" = "stable" ]; then
+            git clone --depth 1 https://github.com/NousResearch/hermes-agent.git /tmp/hermes-agent
+          else
+            git clone --depth 1 --branch main https://github.com/NousResearch/hermes-agent.git /tmp/hermes-agent
+          fi
+      - name: Install pytest
+        run: python -m pip install pytest
+      - name: Run tests against Hermes checkout
+        env:
+          PYTHONPATH: ".:/tmp/hermes-agent"
+        run: pytest -q
